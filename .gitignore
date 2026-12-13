@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+artifacts/
+.vs/
+*.user
+*.slate
+*.pfx
+*.p12
+*.pem
+*.key
+*.log

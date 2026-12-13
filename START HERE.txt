@@ -1,0 +1,43 @@
+SLATE 1.2 — a quiet place for your ideas
+
+1. Close the previous Slate window if it is open.
+2. Installer: run setup, then open Slate Whiteboard from the Start menu.
+   Portable ZIP: extract it into a folder, then double-click Slate.exe.
+3. No separate .NET download is needed. The installer offers a desktop
+   shortcut and appears in Windows Installed apps for uninstalling.
+   Uninstalling preserves your saved boards and settings.
+
+MOVING AROUND
+Hold the RIGHT mouse button and DRAG to pan the infinite canvas.
+Hold RIGHT and turn the WHEEL to move left/right.
+The wheel alone moves up/down. Ctrl+wheel zooms around the pointer.
+Use the bottom and right scrollbars as another option: drag the thumb,
+click the track, or hold an end arrow. The range expands as you move.
+The navigation hint stays visible on the canvas while you work.
+Ctrl+0 fits the entire drawing if you need to find everything again.
+Space+drag, middle mouse, and Shift+wheel are also supported.
+
+SHAPE FILLS
+Enable Shape fill for rectangles and ellipses. Fill colour opens the
+Windows colour picker. Opacity runs from 0% transparent to 100% solid.
+The fill colour is separate from the outline/ink colour above it.
+Select existing shapes to change their fill. Multiple shapes can be
+updated together. One continuous opacity adjustment is one undo step.
+
+Your boards still save automatically in Documents\Slate Boards.
+Existing boards keep their original appearance. Before upgrading an old
+board, Slate keeps an original-format backup beside it:
+name.v1-backup.slate or name.v2-backup.slate.
+Use Slate 1.2 to edit upgraded boards; the backup works in the old app.
+
+PDF fits each complete canvas on one A4/Letter sheet with its proportions
+preserved. PNG exports the whole current canvas to the same paper size.
+Replay redraws the current canvas and restores your editing view on exit.
+
+P = pen   H = highlighter   E = eraser   V = select
+Ctrl+V = paste an image   Ctrl+Z = undo
+
+Help > Getting started and README.md contain more instructions.
+SIGNING.md explains Windows' publisher warning. This build is unsigned.
+
+x64 is for Intel/AMD PCs; ARM64 is for Windows on ARM/Snapdragon PCs.

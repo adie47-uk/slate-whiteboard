@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    name: Core tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/Slate.Tests -c Release -- artifacts/core-tests
+  windows:
+    name: Native Windows tests and installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Slate.sln -c Release
+      - run: dotnet run --project tests/Slate.Windows.Tests -c Release
+      - name: Ensure NSIS is available
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed.' }
+          }
+      - name: Build x64 portable app and installer
+        shell: pwsh
+        run: ./scripts/Publish.ps1 -Runtime win-x64 -BuildInstaller
+      - name: Test install, shortcuts, uninstall and data preservation
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content src/Slate.App/Slate.App.csproj
+          $version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          ./scripts/Test-Installer.ps1 -Installer "artifacts/Slate-$version-win-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            artifacts/Slate-*.zip
+            artifacts/Slate-*-setup.exe
+          if-no-files-found: error

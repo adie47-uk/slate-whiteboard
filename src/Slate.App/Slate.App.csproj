@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Slate</AssemblyName>
+    <RootNamespace>Slate.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Slate.ico</ApplicationIcon>
+    <Version>1.2.0</Version>
+    <Description>A quiet place for your ideas. Offline native Windows whiteboarding.</Description>
+    <Company>Slate</Company>
+    <Product>Slate</Product>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Slate.Core/Slate.Core.csproj" /><Resource Include="Assets/Slate.ico" /></ItemGroup>
+  <ItemGroup><RuntimeHostConfigurationOption Include="Switch.System.Windows.Input.Stylus.EnablePointerSupport" Value="true" /></ItemGroup>
+</Project>
