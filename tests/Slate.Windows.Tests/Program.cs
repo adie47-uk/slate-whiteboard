@@ -12,8 +12,8 @@ internal static class Program
     [STAThread]
     private static int Main()
     {
-        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         Application.ResourceAssembly = typeof(App).Assembly;
+        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         var application = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }; application.InitializeComponent();
         var failures = 0;
         void Assert(bool value, string message) { if (!value) throw new Exception(message); }
