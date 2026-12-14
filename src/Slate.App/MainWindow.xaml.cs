@@ -72,7 +72,7 @@ public partial class MainWindow : Window
 
     private static ImageSource? LoadIcon()
     {
-        try { return BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Slate.ico")); }
+        try { return BitmapFrame.Create(new Uri("pack://application:,,,/Slate;component/Assets/Slate.ico")); }
         catch { return null; }
     }
 

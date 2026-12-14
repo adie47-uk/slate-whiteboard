@@ -12,7 +12,6 @@ internal static class Program
     [STAThread]
     private static int Main()
     {
-        Application.ResourceAssembly = typeof(App).Assembly;
         RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         var application = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }; application.InitializeComponent();
         var failures = 0;
