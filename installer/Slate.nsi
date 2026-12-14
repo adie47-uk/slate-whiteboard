@@ -97,7 +97,7 @@ Section "Slate and Start menu shortcuts (required)" MainSection
   Call CheckSlateClosed
   SetOutPath "$INSTDIR"
   SetOverwrite on
-  File /r "${PUBLISH_DIR}/*"
+  File /r "${PUBLISH_DIR}\*"
   IfErrors 0 files_ready
     IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Setup could not copy Slate. Close the app and check that this folder is writable."
