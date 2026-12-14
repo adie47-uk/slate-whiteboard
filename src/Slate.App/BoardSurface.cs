@@ -33,7 +33,9 @@ public sealed class BoardSurface : FrameworkElement
     public event Action? ViewChanged;
     private BoardItem? draft;
     private Point start, previous, previousScreen;
-    private bool dragging, changed, editBegun, resizing, marquee, stylusActive;
+    private bool dragging, changed, editBegun, resizing, marquee;
+    private int? activeStylusId;
+    private bool StylusActive => activeStylusId.HasValue;
     private Rect marqueeRect;
     private List<BoardItem> originals = [];
     private bool eraseGesture;
@@ -49,8 +51,8 @@ public sealed class BoardSurface : FrameworkElement
         Stylus.SetIsFlicksEnabled(this, false);
         Stylus.SetIsTapFeedbackEnabled(this, false);
         Stylus.SetIsTouchFeedbackEnabled(this, false);
-        LostMouseCapture += (_, _) => { if (dragging && !stylusActive) End(); };
-        LostStylusCapture += (_, _) => { if (dragging) End(); stylusActive = false; };
+        LostMouseCapture += (_, _) => { if (dragging && !StylusActive) End(); mouseGestureButton = null; };
+        LostStylusCapture += (_, _) => { if (StylusActive && dragging) End(); activeStylusId = null; };
     }
 
     public void SetPage(BoardPage page)
@@ -118,7 +120,7 @@ public sealed class BoardSurface : FrameworkElement
         if (dragging) End();
         if (IsMouseCaptured) ReleaseMouseCapture();
         if (IsStylusCaptured) ReleaseStylusCapture();
-        stylusActive = false;
+        activeStylusId = null; mouseGestureButton = null;
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -161,13 +163,13 @@ public sealed class BoardSurface : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (e.StylusDevice is null && dragging && !stylusActive) Move(e.GetPosition(this), .5f);
+        if (e.StylusDevice is null && dragging && !StylusActive) Move(e.GetPosition(this), .5f);
     }
 
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
-        if (e.StylusDevice is not null || stylusActive || mouseGestureButton != e.ChangedButton) return;
+        if (e.StylusDevice is not null || StylusActive || mouseGestureButton != e.ChangedButton) return;
         if (dragging) { Move(e.GetPosition(this), .5f); End(); }
         mouseGestureButton = null;
         ReleaseMouseCapture(); e.Handled = true;
@@ -177,25 +179,52 @@ public sealed class BoardSurface : FrameworkElement
     {
         base.OnStylusDown(e);
         if (Playback || e.StylusDevice.TabletDevice.Type == TabletDeviceType.Touch) return;
-        Focus(); stylusActive = true; CaptureStylus();
-        var points = e.GetStylusPoints(this);
-        Begin(e.GetPosition(this), points.Count > 0 ? points[0].PressureFactor : .5f, e.Inverted, false);
+        if (StylusActive) { e.Handled = true; return; }
+        Focus();
+        BeginPen(e.StylusDevice.Id, PenSamples.Read(e.GetPosition(this), e.GetStylusPoints(this)), e.Inverted);
+        if (StylusActive && dragging) CaptureStylus();
         e.Handled = true;
     }
 
     protected override void OnStylusMove(StylusEventArgs e)
     {
         base.OnStylusMove(e);
-        if (!stylusActive || !dragging) return;
-        foreach (var point in e.GetStylusPoints(this)) Move(new Point(point.X, point.Y), point.PressureFactor);
+        if (activeStylusId != e.StylusDevice.Id) return;
+        MovePen(e.StylusDevice.Id, PenSamples.Read(e.GetPosition(this), e.GetStylusPoints(this)), e.StylusDevice.InAir);
         e.Handled = true;
     }
 
     protected override void OnStylusUp(StylusEventArgs e)
     {
         base.OnStylusUp(e);
-        if (!stylusActive) return;
-        if (dragging) End(); stylusActive = false; ReleaseStylusCapture(); e.Handled = true;
+        if (activeStylusId != e.StylusDevice.Id) return;
+        EndPen(e.StylusDevice.Id, PenSamples.Read(e.GetPosition(this), e.GetStylusPoints(this)));
+        ReleaseStylusCapture(); e.Handled = true;
+    }
+
+    internal void BeginPen(int deviceId, IReadOnlyList<PenSample> samples, bool inverted = false)
+    {
+        if (Page is null || Playback || StylusActive || samples.Count == 0) return;
+        FinishGesture();
+        activeStylusId = deviceId;
+        Begin(samples[0].Position, samples[0].Pressure, inverted, false);
+        foreach (var sample in samples.Skip(1)) Move(sample.Position, sample.Pressure);
+        if (!dragging) activeStylusId = null;
+    }
+
+    internal void MovePen(int deviceId, IReadOnlyList<PenSample> samples, bool inAir = false)
+    {
+        if (activeStylusId != deviceId || !dragging || inAir) return;
+        foreach (var sample in samples) Move(sample.Position, sample.Pressure);
+    }
+
+    internal void EndPen(int deviceId, IReadOnlyList<PenSample> samples)
+    {
+        if (activeStylusId != deviceId) return;
+        // Some tablets deliver the final position only with pen-up.
+        MovePen(deviceId, samples);
+        if (dragging) End();
+        activeStylusId = null;
     }
 
     private bool panning;

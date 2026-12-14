@@ -748,7 +748,7 @@ public partial class MainWindow : Window
             "SHARE: The Export paper setting chooses A4 or Letter, portrait or landscape. PDF scales each complete canvas to fit one sheet, with margins and preserved proportions. PNG exports the current canvas fitted to the same paper. Both use 192 dpi. Keep the .slate file to edit later. Nothing is uploaded.",
             "Getting started with Slate", MessageBoxButton.OK, MessageBoxImage.Information);
     }
-    private void About_Click(object sender, RoutedEventArgs e) => MessageBox.Show(this, "Slate 1.2\nA quiet place for your ideas.\n\nInfinite canvas. Native Windows desktop whiteboarding.\nLocal files. Automatic saving. No accounts.\nBuilt with .NET and WPF.", "About Slate", MessageBoxButton.OK, MessageBoxImage.Information);
+    private void About_Click(object sender, RoutedEventArgs e) => MessageBox.Show(this, "Slate 1.2.1\nA quiet place for your ideas.\n\nInfinite canvas. Native Windows desktop whiteboarding.\nLocal files. Automatic saving. No accounts.\nBuilt with .NET and WPF.", "About Slate", MessageBoxButton.OK, MessageBoxImage.Information);
     private void Error(string title, Exception error) => MessageBox.Show(this, title + "\n\n" + error.Message, "Slate", MessageBoxButton.OK, MessageBoxImage.Error);
     private sealed record PagePreview(string Label, BitmapSource Thumbnail);
 }

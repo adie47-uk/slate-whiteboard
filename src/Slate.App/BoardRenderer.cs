@@ -34,7 +34,9 @@ public static class BoardRenderer
         return new Stroke(points, new DrawingAttributes
         {
             Color = (Color)ColorConverter.ConvertFromString(item.Color), Width = item.Thickness, Height = item.Thickness,
-            IsHighlighter = item.Highlighter, FitToCurve = true, IgnorePressure = item.Highlighter,
+            // Re-fitting the entire growing stroke moves ink already drawn (and can
+            // bow straight sides of a freehand box). Keep the sampled path stable.
+            IsHighlighter = item.Highlighter, FitToCurve = false, IgnorePressure = item.Highlighter,
             StylusTip = item.Highlighter ? StylusTip.Rectangle : StylusTip.Ellipse
         });
     }

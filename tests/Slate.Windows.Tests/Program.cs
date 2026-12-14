@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using Slate.App;
 using Slate.Core;
 
@@ -39,6 +40,64 @@ internal static class Program
             var stroke = BoardRenderer.MakeStroke(item);
             Assert(stroke.DrawingAttributes.IsHighlighter && stroke.DrawingAttributes.Width == 15, "Highlighter settings lost.");
             Assert(Math.Abs(stroke.StylusPoints[1].PressureFactor - .9f) < .01, "Pressure lost.");
+        });
+        Test("Continuing a freehand box never bends its existing straight side", () =>
+        {
+            var item = new BoardItem { Kind = ItemKind.Ink, Thickness = 4, Points =
+                [new(80, 80), new(80, 120), new(80, 180), new(180, 180), new(300, 180), new(460, 180)] };
+            var before = RenderInk(item);
+            // Continue upwards and back across the top, as in the reported recording.
+            item.Points.AddRange([new(460, 140), new(460, 80), new(350, 80), new(200, 80), new(80, 80)]);
+            BoardRenderer.InvalidateInk(item);
+            var after = RenderInk(item);
+            for (var y = 165; y < 200; y++)
+                for (var x = 110; x < 430; x++)
+                {
+                    var index = (y * 600 + x) * 4;
+                    Assert(before.AsSpan(index, 4).SequenceEqual(after.AsSpan(index, 4)), "Earlier ink moved as the box continued.");
+                }
+            Assert(BoardRenderer.Hit(item, new Point(250, 180), 2), "The straight sampled side was displaced.");
+            var page = new BoardPage { Items = [item] };
+            var reopened = BoardJson.Decode(BoardJson.Encode(new BoardDocument { Pages = [page] })).Pages[0].Items[0];
+            Assert(after.SequenceEqual(RenderInk(reopened)), "Saved ink changed when reopened.");
+        });
+        Test("Tablet coordinate mismatch cannot draw an off-screen line", () =>
+        {
+            var surface = PenSurface(out var page);
+            var edits = 0; surface.Edited += () => edits++;
+            // Driver packets are in tablet units, while GetPosition reports surface DIPs.
+            surface.BeginPen(7, PenSamples.Read(new Point(200, 150), new StylusPointCollection { new StylusPoint(18000, 12000, .3f) }));
+            surface.MovePen(7, PenSamples.Read(new Point(260, 190), new StylusPointCollection { new StylusPoint(25000, 16000, .7f) }));
+            surface.EndPen(7, PenSamples.Read(new Point(300, 220), new StylusPointCollection { new StylusPoint(29000, 20000, .4f) }));
+            Assert(page.Items.Count == 1 && edits == 1, "A pen contact did not form one edit.");
+            var ink = page.Items[0];
+            var expected = new[] { new Point(200, 150), new Point(260, 190), new Point(300, 220) };
+            Assert(ink.Points.Count == expected.Length, "Unexpected tablet packet coordinates were retained.");
+            for (var i = 0; i < expected.Length; i++)
+            {
+                var world = surface.ToCanvas(expected[i]);
+                Assert(Math.Abs(ink.Points[i].X - world.X) < 1e-6 && Math.Abs(ink.Points[i].Y - world.Y) < 1e-6, "Tablet coordinates escaped the expected path after pan/zoom.");
+            }
+            Assert(Math.Abs(ink.Points[1].Pressure - .7f) < .01, "Fallback discarded tablet pressure.");
+        });
+        Test("Pen batches, taps, hover and separate contacts preserve stroke boundaries", () =>
+        {
+            var surface = PenSurface(out var page);
+            surface.BeginPen(3, PenSamples.Read(new Point(120, 100), new StylusPointCollection { new StylusPoint(100, 100, .2f), new StylusPoint(120, 100, .4f) }));
+            surface.MovePen(9, [new(new Point(500, 500), 1)]);
+            surface.EndPen(9, []);
+            surface.MovePen(3, [new(new Point(500, 500), 1)], inAir: true);
+            surface.MovePen(3, PenSamples.Read(new Point(160, 100), new StylusPointCollection { new StylusPoint(140, 100, .6f), new StylusPoint(160, 100, .8f) }));
+            surface.EndPen(3, PenSamples.Read(new Point(180, 100), new StylusPointCollection { new StylusPoint(180, 100, .5f) }));
+            surface.MovePen(3, [new(new Point(550, 550), 1)]);
+            surface.BeginPen(3, PenSamples.Read(new Point(250, 200), new StylusPointCollection { new StylusPoint(250, 200, .6f) }));
+            surface.EndPen(3, PenSamples.Read(new Point(250, 200), new StylusPointCollection { new StylusPoint(250, 200, 0) }));
+            Assert(page.Items.Count == 2 && page.Items[0].Points.Count == 5 && page.Items[1].Points.Count == 1, "Hover, another device or pen-up joined separate contacts.");
+            var expectedEnd = surface.ToCanvas(new Point(180, 100));
+            Assert(Math.Abs(page.Items[0].Points[^1].X - expectedEnd.X) < 1e-6, "Pen-up endpoint was omitted.");
+            surface.BeginPen(3, [new(new Point(300, 300), .5f)]); surface.FinishGesture();
+            surface.MovePen(3, [new(new Point(550, 550), 1)]); surface.EndPen(3, []);
+            Assert(page.Items.Count == 3 && page.Items[2].Points.Count == 1, "An interrupted pen contact continued drawing.");
         });
         Test("Surface movement, duplication and deletion form undoable edits", () =>
         {
@@ -196,6 +255,21 @@ internal static class Program
         });
         Console.WriteLine(failures == 0 ? "All Windows rendering checks passed." : $"{failures} Windows checks failed.");
         application.Shutdown(); return failures == 0 ? 0 : 1;
+    }
+
+    private static BoardSurface PenSurface(out BoardPage page)
+    {
+        page = new BoardPage { View = new CanvasView { CenterX = 12000, CenterY = -9000, Zoom = 1.75, IsSet = true } };
+        var surface = new BoardSurface(); surface.Measure(new Size(800, 600)); surface.Arrange(new Rect(0, 0, 800, 600)); surface.SetPage(page);
+        return surface;
+    }
+
+    private static byte[] RenderInk(BoardItem item)
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen()) BoardRenderer.DrawViewport(dc, new BoardPage { Items = [item] }, 600, 300, 0, 0, 1);
+        var bitmap = new RenderTargetBitmap(600, 300, 96, 96, PixelFormats.Pbgra32); bitmap.Render(visual);
+        return Pixels(bitmap);
     }
 
     private static byte[] Pixels(BitmapSource image)

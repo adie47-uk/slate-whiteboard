@@ -8,7 +8,7 @@
     <RootNamespace>Slate.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/Slate.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Description>A quiet place for your ideas. Offline native Windows whiteboarding.</Description>
     <Company>Slate</Company>
     <Product>Slate</Product>

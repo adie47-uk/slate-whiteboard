@@ -10,8 +10,8 @@ No browser, account, subscription, or collaboration service. Built with C# and W
 
 | Windows 11 computer | Installer | Portable ZIP |
 | --- | --- | --- |
-| Intel / AMD | [Download setup](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.0/Slate-1.2.0-win-x64-setup.exe) | [Download ZIP](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.0/Slate-1.2.0-win-x64.zip) |
-| ARM / Snapdragon | [Download setup](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.0/Slate-1.2.0-win-arm64-setup.exe) | [Download ZIP](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.0/Slate-1.2.0-win-arm64.zip) |
+| Intel / AMD | [Download setup](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.1/Slate-1.2.1-win-x64-setup.exe) | [Download ZIP](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.1/Slate-1.2.1-win-x64.zip) |
+| ARM / Snapdragon | [Download setup](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.1/Slate-1.2.1-win-arm64-setup.exe) | [Download ZIP](https://github.com/adie47-uk/slate-whiteboard/releases/download/v1.2.1/Slate-1.2.1-win-arm64.zip) |
 
 The installer adds a **Start menu entry**, offers a **desktop shortcut**, and registers Slate in **Settings → Apps → Installed apps**. It installs for your Windows user without administrator access. Portable users can extract the ZIP and run `Slate.exe`. Both include .NET; no separate runtime download is needed.
 
